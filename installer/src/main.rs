@@ -186,21 +186,9 @@ fn close_zen() -> Result<(), String> {
 }
 
 fn download_zen(ui: &Ui) -> Result<PathBuf, String> {
-    let release: Value = ureq::get("https://api.github.com/repos/zen-browser/desktop/releases/latest")
-        .set("User-Agent", "ChillSetup")
-        .set("Accept", "application/vnd.github+json")
-        .call()
-        .map_err(|e| format!("Couldn't reach GitHub to find the latest Zen release: {e}"))?
-        .into_json()
-        .map_err(|e| format!("GitHub sent an unexpected response: {e}"))?;
-    let want = if cfg!(target_arch = "aarch64") { "zen.installer-arm64.exe" } else { "zen.installer.exe" };
-    let url = release["assets"]
-        .as_array()
-        .and_then(|a| a.iter().find(|x| x["name"] == want))
-        .and_then(|x| x["browser_download_url"].as_str())
-        .ok_or_else(|| format!("The latest Zen release has no {want}."))?
-        .to_string();
-
+    // Zen's official download links resolve the latest release without a GitHub API request.
+    let asset = if cfg!(target_arch = "aarch64") { "zen.installer-arm64.exe" } else { "zen.installer.exe" };
+    let url = format!("https://github.com/zen-browser/desktop/releases/latest/download/{asset}");
     let resp = ureq::get(&url).set("User-Agent", "ChillSetup").call().map_err(|e| format!("Zen download failed: {e}"))?;
     let total: u64 = resp.header("Content-Length").and_then(|v| v.parse().ok()).unwrap_or(0);
     let path = std::env::temp_dir().join("zen.installer.exe");
