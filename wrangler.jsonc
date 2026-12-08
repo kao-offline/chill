@@ -1,0 +1,13 @@
+// Cloudflare deployment of the website (static assets only, no Worker code).
+// Deploy: npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chill-site",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./website",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [{ "pattern": "chill.kaooffline.top", "custom_domain": true }],
+  "workers_dev": false
+}

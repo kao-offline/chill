@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=720, initial-scale=1">
+<title>Chill Setup</title>
+<style>
+@font-face { font-family: "Bricolage"; src: url(fonts/bricolage-latin.woff2) format("woff2"); font-weight: 300 800; font-display: block; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: "Bricolage"; src: url(fonts/bricolage-latin-ext.woff2) format("woff2"); font-weight: 300 800; font-display: block; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C4, U+2C60-2C7F, U+A720-A7FF; }
+:root {
+  --ground: #0f0f12; --window: #18181b; --panel: #1f1f24; --raised: #27272d; --line: #2e2e35;
+  --text: #ecebe6; --muted: #a9a8a2; --faint: #7d7c77;
+  --gecko: #ff7139; --chromium: #4c8bf5; --ok: #6fd3a6; --bad: #f07a6a;
+  --ease: cubic-bezier(.16, 1, .3, 1);
+  --font: "Bricolage", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--window); color: var(--text); font: 400 14.5px/1.5 var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; cursor: default; }
+::selection { background: color-mix(in srgb, var(--chromium) 55%, transparent); }
+:focus-visible { outline: 2px solid var(--chromium); outline-offset: 2px; }
+.icon { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.app { display: grid; grid-template-rows: 40px 1fr; height: 100vh; }
+.titlebar { display: flex; align-items: center; gap: 10px; padding: 0 0 0 16px; font-size: 13px; color: var(--muted); }
+.titlebar .drag { flex: 1; align-self: stretch; display: flex; align-items: center; gap: 10px; }
+.titlebar b { color: var(--text); font-weight: 600; }
+.wc { display: flex; align-self: stretch; }
+.wc button { width: 46px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.wc button:hover { background: var(--raised); color: var(--text); }
+.wc button.x:hover { background: #c4372b; color: #fff; }
+.wc .icon { width: 14px; height: 14px; }
+
+.body { display: grid; grid-template-columns: 196px 1fr; gap: 8px; padding: 0 8px 8px; min-height: 0; }
+.rail { display: flex; flex-direction: column; gap: 2px; padding: 6px 2px; }
+.rail .label { font-size: 12px; color: var(--faint); padding: 2px 10px 8px; }
+.step { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; color: var(--faint); font-size: 13.5px; transition: background .3s var(--ease), color .3s; }
+.step .lamp { width: 9px; height: 9px; border-radius: 50%; background: #3a3a42; box-shadow: 0 0 0 3px transparent; transition: background .3s, box-shadow .3s; }
+.step.on { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.step.on .lamp { background: var(--text); }
+.step.done { color: var(--muted); }
+.step.done .lamp { background: var(--ok); }
+.rail .foot { margin-top: auto; padding: 10px; font-size: 12px; color: var(--faint); line-height: 1.45; }
+
+.panel { position: relative; background: var(--panel); border-radius: 11px; padding: 34px 36px 28px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.view { display: none; flex-direction: column; height: 100%; }
+.view.on { display: flex; animation: in .45s var(--ease) both; }
+@keyframes in { from { opacity: .001; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .view.on { animation: none; } }
+
+.mark { width: 44px; height: 44px; margin-bottom: 20px; flex: none; }
+.view > * { flex-shrink: 0; }
+h1 { margin: 0; font-size: 28px; line-height: 1.1; letter-spacing: -.025em; font-weight: 700; }
+.lede { margin: 10px 0 0; color: var(--muted); max-width: 40ch; }
+
+.status { margin-top: 22px; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 10px; background: var(--raised); }
+.status .dot { width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; background: var(--ok); flex: none; }
+.status.warn .dot { background: var(--gecko); }
+.status b { display: block; font-weight: 600; }
+.status span { color: var(--muted); font-size: 13px; word-break: break-all; }
+
+.check { margin-top: 14px; display: flex; gap: 10px; align-items: flex-start; cursor: pointer; color: var(--muted); font-size: 13.5px; }
+.check input { appearance: none; width: 18px; height: 18px; margin: 1px 0 0; border-radius: 5px; background: var(--raised); box-shadow: 0 0 0 1.5px #44444c inset; display: grid; place-items: center; cursor: pointer; flex: none; }
+.check input:checked { background: var(--chromium); box-shadow: none; }
+.check input:checked::after { content: ""; width: 9px; height: 5px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.check b { color: var(--text); font-weight: 550; }
+
+.actions { margin-top: auto; display: flex; align-items: center; gap: 10px; padding-top: 18px; }
+.actions .spacer { flex: 1; }
+.fine { font-size: 12px; color: var(--faint); }
+.btn { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; border: 0; cursor: pointer; font: 600 14px/1 var(--font); border-radius: 10px; padding: 12px 18px; color: #111114; background: var(--text); transition: background .2s, transform .2s var(--ease), opacity .2s; }
+.btn:hover { background: #fff; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .45; cursor: default; }
+.btn.ghost { background: transparent; color: var(--muted); box-shadow: 0 0 0 1px var(--line) inset; }
+.btn.ghost:hover { color: var(--text); background: var(--raised); }
+.btn.danger { background: #e2604f; color: #fff; }
+.btn.danger:hover { background: #ec6d5c; }
+
+.tasks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 4px; }
+.tasks li { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 9px; color: var(--faint); transition: color .3s, background .3s; }
+.tasks li .lamp { width: 10px; height: 10px; border-radius: 50%; background: #3a3a42; justify-self: center; transition: background .3s; }
+.tasks li.active { color: var(--text); background: var(--raised); }
+.tasks li.active .lamp { background: var(--chromium); animation: pulse 1.2s ease-in-out infinite; }
+.tasks li.done { color: var(--muted); }
+.tasks li.done .lamp { background: var(--ok); }
+.tasks li.fail { color: var(--bad); }
+.tasks li.fail .lamp { background: var(--bad); }
+.tasks li small { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 5px rgb(76 139 245 / .18); } }
+.bar { margin-top: 20px; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--chromium); transition: width .4s var(--ease); }
+
+.keys { margin-top: 22px; display: flex; align-items: center; gap: 10px; color: var(--faint); }
+kbd { display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 12px; border-radius: 10px; font: 600 15px/1 var(--font); color: var(--text); background: var(--raised); box-shadow: 0 1px 0 rgb(255 255 255 / .08) inset, 0 3px 0 #0b0b0d; }
+.keys span { font-size: 13px; color: var(--muted); margin-left: 6px; }
+
+.err { margin-top: 18px; padding: 12px 14px; border-radius: 10px; background: rgb(240 122 106 / .1); color: #f3b3a8; font-size: 13px; max-height: 92px; overflow: auto; user-select: text; word-break: break-word; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+</svg>
+
+<div class="app">
+  <div class="titlebar">
+    <div class="drag" data-drag>
+      <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true" data-drag><circle cx="16" cy="16" r="14" fill="#ff7139"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#4c8bf5"/><circle cx="16" cy="16" r="5.5" fill="#18181b"/></svg>
+      <b data-drag>Chill Setup</b><span data-drag id="ver">v0.1.0</span>
+    </div>
+    <div class="wc">
+      <button type="button" aria-label="Minimize" data-op="minimize"><svg class="icon"><use href="#i-min"/></svg></button>
+      <button type="button" class="x" aria-label="Close" data-op="close"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
+
+  <div class="body">
+    <nav class="rail" aria-label="Setup steps">
+      <div class="label" id="railLabel">Add Chill to Zen</div>
+      <div class="step on" data-step="welcome"><span class="lamp"></span><span id="s1">Welcome</span></div>
+      <div class="step" data-step="progress"><span class="lamp"></span><span id="s2">Install</span></div>
+      <div class="step" data-step="done"><span class="lamp"></span>Done</div>
+      <div class="foot">Chill is an independent mod. It isn't made by the Zen team.</div>
+    </nav>
+
+    <main class="panel">
+      <!-- detecting -->
+      <section class="view on" id="v-detect" aria-live="polite">
+        <svg class="mark" width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ff7139"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#4c8bf5"/><circle cx="16" cy="16" r="5.5" fill="#1f1f24"/></svg>
+        <h1>Looking for Zen…</h1>
+        <p class="lede">Checking this PC for a Zen Browser install.</p>
+      </section>
+
+      <!-- welcome / install -->
+      <section class="view" id="v-welcome">
+        <svg class="mark" width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ff7139"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#4c8bf5"/><circle cx="16" cy="16" r="5.5" fill="#1f1f24"/></svg>
+        <h1 id="wTitle">Add a Chromium switch to Zen</h1>
+        <p class="lede" id="wLede">Chill lets any Zen tab switch to Chromium and back with Alt+Shift+E.</p>
+        <div class="status" id="wStatus"><span class="dot"></span><div><b id="wStatusTitle"></b><span id="wStatusText"></span></div></div>
+        <label class="check" id="wZenOpt" hidden><input type="checkbox" id="wInstallZen" checked><span><b>Install Zen Browser first</b><br>Downloads the latest release from github.com/zen-browser (about 130&nbsp;MB).</span></label>
+        <div class="actions">
+          <span class="fine" id="wFine">Installs for all users · Needs administrator access</span>
+          <span class="spacer"></span>
+          <button class="btn ghost" type="button" id="wRemove" hidden>Remove Chill</button>
+          <button class="btn" type="button" id="wGo">Install<svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+      </section>
+
+      <!-- zen running -->
+      <section class="view" id="v-running">
+        <h1>Zen needs to close</h1>
+        <p class="lede">Zen is open right now. Chill can only be added while it's closed. Your tabs come back when you open Zen again.</p>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button class="btn ghost" type="button" data-back>Back</button>
+          <button class="btn" type="button" id="rClose">Close Zen and continue</button>
+        </div>
+      </section>
+
+      <!-- progress -->
+      <section class="view" id="v-progress">
+        <h1 id="pTitle">Installing Chill</h1>
+        <ul class="tasks" id="tasks"></ul>
+        <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+        <div class="actions"><span class="fine" id="pFine">This takes a few seconds.</span></div>
+      </section>
+
+      <!-- done -->
+      <section class="view" id="v-done">
+        <svg class="mark" width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ff7139"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#4c8bf5"/><circle cx="16" cy="16" r="5.5" fill="#1f1f24"/></svg>
+        <h1>Chill is ready</h1>
+        <p class="lede">Open Zen, go to any tab, and press:</p>
+        <div class="keys"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd><span>or click the G button next to reload</span></div>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button class="btn ghost" type="button" data-op="close">Finish</button>
+          <button class="btn" type="button" id="dOpen">Open Zen<svg class="icon"><use href="#i-arrow"/></svg></button>
+        </div>
+      </section>
+
+      <!-- removed -->
+      <section class="view" id="v-removed">
+        <h1>Chill was removed</h1>
+        <p class="lede">Zen is back to normal. Your Zen tabs and settings weren't touched. Chill's Chromium data is still in %LOCALAPPDATA%\Chill. Delete that folder if you don't need it.</p>
+        <div class="actions"><span class="spacer"></span><button class="btn" type="button" data-op="close">Close</button></div>
+      </section>
+
+      <!-- error -->
+      <section class="view" id="v-error">
+        <h1>Setup couldn't finish</h1>
+        <p class="lede" id="eLede">Here's what went wrong. You can safely run setup again.</p>
+        <div class="err" id="eText"></div>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button class="btn ghost" type="button" data-op="close">Close</button>
+          <button class="btn" type="button" data-back>Try again</button>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const native = !!(window.ipc && window.ipc.postMessage) && !params.has("demo");
+  let state = { zen: null, installed: false, running: false, uninstall: params.has("uninstall") };
+
+  // ---- backend: native IPC, or a scripted demo for the website ----
+  const send = (msg) => native ? window.ipc.postMessage(JSON.stringify(msg)) : demo(msg);
+  window.__chill = (ev) => handle(ev);
+
+  function demo(msg) {
+    const later = (ms, ev) => setTimeout(() => handle(ev), ms);
+    if (msg.op === "detect") later(700, { ev: "detected", zen: { path: "C:\\Program Files\\Zen Browser", version: "1.25.1b" }, installed: false, running: false });
+    if (msg.op === "install") {
+      const plan = ["files", "register"];
+      later(10, { ev: "plan", tasks: plan });
+      plan.forEach((t, i) => { later(500 + i * 900, { ev: "task", id: t, state: "active" }); later(1200 + i * 900, { ev: "task", id: t, state: "done" }); });
+      later(2300, { ev: "finished", mode: "install" });
+    }
+    if (msg.op === "close" || msg.op === "launch") later(200, { ev: "reset" });
+  }
+
+  // ---- views ----
+  const RAIL = { detect: "welcome", welcome: "welcome", running: "welcome", progress: "progress", done: "done", removed: "done", error: "progress" };
+  function show(name) {
+    document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === "v-" + name));
+    const order = ["welcome", "progress", "done"];
+    const at = order.indexOf(RAIL[name]);
+    document.querySelectorAll(".step").forEach((s) => {
+      const i = order.indexOf(s.dataset.step);
+      s.classList.toggle("on", i === at);
+      s.classList.toggle("done", i < at || (name === "done" || name === "removed"));
+    });
+    const btn = document.querySelector("#v-" + name + " .btn:not(.ghost)");
+    // Only the real installer takes focus; the website demo must not steal the page's keyboard.
+    if (btn && native) setTimeout(() => btn.focus({ preventScroll: true }), 50);
+  }
+
+  function renderWelcome() {
+    const { zen, installed, uninstall } = state;
+    const status = $("wStatus");
+    $("wRemove").hidden = !installed || uninstall;
+    $("wZenOpt").hidden = !!zen;
+    status.classList.toggle("warn", !zen);
+    $("railLabel").textContent = uninstall ? "Remove Chill" : "Add Chill to Zen";
+    $("s1").textContent = "Welcome";
+    $("s2").textContent = uninstall ? "Remove" : "Install";
+    if (uninstall) {
+      $("wTitle").textContent = "Remove Chill from Zen";
+      $("wLede").textContent = "Zen stays installed with your tabs and settings. Switch Chromium tabs back to Gecko first, or they'll reopen as blank tabs.";
+      $("wStatusTitle").textContent = zen ? `Zen ${zen.version}` : "Chill files";
+      $("wStatusText").textContent = zen ? zen.path : "";
+      $("wGo").className = "btn danger";
+      $("wGo").firstChild.textContent = "Remove";
+      $("wFine").textContent = "";
+    } else if (zen) {
+      $("wTitle").textContent = installed ? "Chill is already installed" : "Add a Chromium switch to Zen";
+      $("wLede").textContent = installed ? "Reinstalling repairs Chill or updates it to this version." : "Chill lets any Zen tab switch to Chromium and back with Alt+Shift+E.";
+      $("wStatusTitle").textContent = `Zen ${zen.version} found`;
+      $("wStatusText").textContent = zen.path;
+      $("wGo").firstChild.textContent = installed ? "Reinstall" : "Install";
+    } else {
+      $("wTitle").textContent = "Zen isn't installed yet";
+      $("wLede").textContent = "Chill is a mod for Zen Browser. Setup can install Zen for you, then add Chill to it.";
+      $("wStatusTitle").textContent = "No Zen Browser found on this PC";
+      $("wStatusText").textContent = "Zen is free and open source. Learn more at zen-browser.app";
+      updateZenToggle();
+    }
+  }
+  function updateZenToggle() {
+    if (state.zen || state.uninstall) return;
+    const on = $("wInstallZen").checked;
+    $("wGo").disabled = !on;
+    $("wGo").firstChild.textContent = "Install Zen and Chill";
+    $("wFine").textContent = on ? "Installs for all users · Needs administrator access" : "Chill can't be installed without Zen.";
+  }
+  $("wInstallZen").addEventListener("change", updateZenToggle);
+
+  const TASKS = {
+    download: "Download Zen Browser", zen: "Install Zen Browser", closezen: "Close Zen",
+    files: "Add Chill to Zen", register: "Add to Windows apps list",
+    unfiles: "Remove Chill files", unregister: "Remove from Windows apps list",
+  };
+  function plan(ids) {
+    $("tasks").innerHTML = ids.map((id) => `<li data-task="${id}"><span class="lamp"></span><span>${TASKS[id] || id}</span><small></small></li>`).join("");
+    $("bar").style.width = "0%";
+    state.total = ids.length; state.doneCount = 0;
+  }
+  function task(id, st, detail) {
+    const li = document.querySelector(`[data-task="${id}"]`);
+    if (!li) return;
+    li.className = st;
+    li.querySelector("small").textContent = detail || "";
+    if (st === "done") state.doneCount++;
+    $("bar").style.width = Math.round((state.doneCount / state.total) * 100) + "%";
+  }
+
+  function handle(ev) {
+    switch (ev.ev) {
+      case "detected":
+        Object.assign(state, { zen: ev.zen, installed: ev.installed, running: ev.running });
+        if (ev.version) $("ver").textContent = "v" + ev.version;
+        renderWelcome(); show("welcome"); break;
+      case "running": show("running"); break;
+      case "plan":
+        $("pTitle").textContent = state.uninstall ? "Removing Chill" : "Installing";
+        $("pFine").textContent = ev.tasks.includes("download") ? "Downloading Zen can take a minute." : "This takes a few seconds.";
+        plan(ev.tasks); show("progress"); break;
+      case "task": task(ev.id, ev.state, ev.detail); break;
+      case "progress": {
+        const li = document.querySelector(`[data-task="${ev.id}"] small`);
+        if (li) li.textContent = ev.text;
+        if (ev.fraction != null) $("bar").style.width = Math.round(((state.doneCount + ev.fraction) / state.total) * 100) + "%";
+        break;
+      }
+      case "finished": show(ev.mode === "uninstall" ? "removed" : "done"); break;
+      case "error": $("eText").textContent = ev.message; show("error"); break;
+      case "reset": state.uninstall = params.has("uninstall"); boot(); break;
+    }
+  }
+
+  function go() {
+    if (state.uninstall) return send({ op: "uninstall" });
+    if (state.running) return show("running");
+    send({ op: "install", installZen: !state.zen && $("wInstallZen").checked });
+  }
+  $("wGo").addEventListener("click", go);
+  $("wRemove").addEventListener("click", () => { state.uninstall = true; renderWelcome(); });
+  $("rClose").addEventListener("click", () => { state.running = false; send({ op: "install", installZen: false, closeZen: true }); });
+  $("dOpen").addEventListener("click", () => send({ op: "launch" }));
+  document.querySelectorAll("[data-op]").forEach((b) => b.addEventListener("click", () => send({ op: b.dataset.op })));
+  document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => { send({ op: "detect" }); show("detect"); }));
+  document.addEventListener("mousedown", (e) => { if (native && e.button === 0 && e.target.closest("[data-drag]")) send({ op: "drag" }); });
+  document.addEventListener("contextmenu", (e) => { if (native) e.preventDefault(); });
+
+  function boot() { show("detect"); send({ op: "detect" }); }
+  boot();
+})();
+</script>
+</body>
+</html>

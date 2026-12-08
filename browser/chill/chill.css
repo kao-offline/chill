@@ -1,0 +1,106 @@
+/* Chill dual-engine UI */
+
+/* Engine indicator. One icon, two homes:
+   - #chill-urlbar-button: end of the address bar (default; every Zen layout has one)
+   - #chill-engine-button: optional toolbar widget from Customize Toolbar,
+     a regular toolbarbutton so Zen sizes and aligns it like reload. */
+#chill-urlbar-button,
+#chill-engine-button {
+  -moz-window-dragging: no-drag;
+  list-style-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7.5' fill='%23ff7139'/><text x='8' y='11.7' text-anchor='middle' font-family='Segoe UI Variable Display,Segoe UI,sans-serif' font-size='10.5' font-weight='700' fill='white'>G</text></svg>"); /* Gecko */
+}
+
+#chill-urlbar-button[engine="chromium"],
+#chill-engine-button[engine="chromium"] {
+  list-style-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='7.5' fill='%234c8bf5'/><text x='8' y='11.7' text-anchor='middle' font-family='Segoe UI Variable Display,Segoe UI,sans-serif' font-size='10.5' font-weight='700' fill='white'>C</text></svg>"); /* Chromium */
+}
+
+#chill-urlbar-button {
+  flex: none;
+  align-self: center;
+  width: 24px;
+  height: 24px;
+  margin-inline: 2px 0;
+  border-radius: var(--toolbarbutton-border-radius, 6px);
+  cursor: default;
+}
+
+#chill-urlbar-button:hover {
+  background-color: var(--toolbarbutton-hover-background, color-mix(in srgb, currentColor 12%, transparent));
+}
+
+#chill-urlbar-button:hover:active {
+  background-color: var(--toolbarbutton-active-background, color-mix(in srgb, currentColor 20%, transparent));
+}
+
+#chill-urlbar-button:focus-visible {
+  outline: var(--focus-outline, 2px solid AccentColor);
+  outline-offset: -2px;
+}
+
+#chill-urlbar-button > .chill-engine-icon {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+/* Quieter when the tab is on the default core and the pointer is elsewhere */
+#chill-urlbar-button:not([engine="chromium"]):not(:hover) > .chill-engine-icon {
+  opacity: 0.85;
+}
+
+#chill-engine-button > .toolbarbutton-icon {
+  -moz-context-properties: none;
+}
+
+/* Tabs running on Chromium get a small blue mark on their icon */
+.tabbrowser-tab[chill-engine="chromium"] .tab-icon-stack {
+  position: relative;
+}
+
+.tabbrowser-tab[chill-engine="chromium"] .tab-icon-stack::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -2px;
+  bottom: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4c8bf5;
+  box-shadow: 0 0 0 1.5px var(--zen-colors-tertiary, var(--toolbar-bgcolor, #1c1b22));
+}
+
+/* Gecko's parked about:blank sits under the Chromium view; keep it the same
+   color as Chromium's loading background so resizes never flash. */
+:root[chill-engine="chromium"] .browserStack > browser[primary="true"] {
+  background-color: #2b2a33;
+}
+@media (prefers-color-scheme: light) {
+  :root[chill-engine="chromium"] .browserStack > browser[primary="true"] {
+    background-color: #fff;
+  }
+}
+
+#chill-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 12px);
+  max-width: 480px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(24, 24, 27, 0.94);
+  color: #f4f4f5;
+  font: menu;
+  font-size: 12px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+  z-index: 2147483647;
+}
+
+#chill-toast[show] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
