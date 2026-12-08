@@ -174,7 +174,7 @@ kbd { display: inline-grid; place-items: center; min-width: 40px; height: 40px; 
       <section class="view" id="v-done">
         <svg class="mark" width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#ff7139"/><path d="M16 2a14 14 0 0 1 0 28z" fill="#4c8bf5"/><circle cx="16" cy="16" r="5.5" fill="#1f1f24"/></svg>
         <h1>Chill is ready</h1>
-        <p class="lede">Open Zen, go to any tab, and press:</p>
+        <p class="lede" id="dStatus" aria-live="polite">Open Zen, go to any tab, and press:</p>
         <div class="keys"><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd><span>or click the G button next to reload</span></div>
         <div class="actions">
           <span class="spacer"></span>
@@ -322,6 +322,7 @@ kbd { display: inline-grid; place-items: center; min-width: 40px; height: 40px; 
         break;
       }
       case "finished": show(ev.mode === "uninstall" ? "removed" : "done"); break;
+      case "launchError": $("dStatus").textContent = ev.message; break;
       case "error": $("eText").textContent = ev.message; show("error"); break;
       case "reset": state.uninstall = params.has("uninstall"); boot(); break;
     }

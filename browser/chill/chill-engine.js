@@ -284,11 +284,7 @@
       s.created = true;
       parkGecko(tab);
       if (tab.selected) {
-        showActive();
-        if (focus) {
-          host.allowForeground();
-          host.send({ cmd: "focus", id: s.id });
-        }
+        showActive(focus);
       }
     } else {
       const target = s.url;
@@ -378,19 +374,34 @@
   // ---------------------------------------------------------------------------
   let lastBounds = "";
   let trackTimer = null;
+  let wasOverlayOpen = false;
+  const chromePopups = new Set();
+  const chromeDialogs = "dialog[open], [popover]:popover-open, .dialogBox";
   const resizeObserver = new window.ResizeObserver(() => pushBounds());
 
   function overlayOpen() {
-    // In-document overlays (address bar results) would be hidden behind the
-    // Chromium window, so step aside while they're open.
-    if (capturing) return true; // the "press the new shortcut" prompt
-    const urlbar = document.getElementById("urlbar");
-    return !!urlbar && urlbar.hasAttribute("open");
+    // Chromium is a native window above Zen's document, including its overlays.
+    for (const popup of chromePopups) {
+      if (popup.isConnected && popup.state !== "closed") return true;
+      chromePopups.delete(popup);
+    }
+    return capturing ||
+      document.documentElement.hasAttribute("zen-welcome-stage") ||
+      gBrowser.tabpanels.hasAttribute("has-toolbar-hovered") ||
+      !!document.querySelector(
+        "#urlbar[open], #zen-glance-detached, [zen-glance-selected], " +
+        ":root[zen-compact-mode='true'] #navigator-toolbox[zen-has-hover]"
+      ) ||
+      Array.from(document.querySelectorAll(chromeDialogs)).some(dialog =>
+        dialog.checkVisibility({ visibilityProperty: true }) && dialog.getClientRects().length > 0
+      );
   }
 
-  async function showActive() {
+  async function showActive(focus = false) {
     const tab = gBrowser.selectedTab;
-    if (engineOf(tab) !== CHROMIUM || overlayOpen()) {
+    const chromium = engineOf(tab) === CHROMIUM;
+    wasOverlayOpen = chromium && overlayOpen();
+    if (!chromium || wasOverlayOpen) {
       if (host.proc) host.send({ cmd: "hide" });
       stopTracking();
       updateUI();
@@ -402,7 +413,7 @@
       toast(e.message);
       return;
     }
-    if (gBrowser.selectedTab !== tab || engineOf(tab) !== CHROMIUM) return;
+    if (gBrowser.selectedTab !== tab || engineOf(tab) !== CHROMIUM || overlayOpen()) return;
     const s = info(tab);
     if (!s.created) {
       host.send({ cmd: "create", id: s.id, url: s.url || pref("chill.engine.chromiumNewTabUrl", "about:blank") });
@@ -411,6 +422,10 @@
     startTracking();
     pushBounds(true);
     host.send({ cmd: "show", id: s.id });
+    if (focus === true) {
+      host.allowForeground();
+      host.send({ cmd: "focus", id: s.id });
+    }
     applyFacade(tab);
     updateUI();
   }
@@ -954,12 +969,29 @@
     tc.addEventListener("SSTabRestoring", e => restoreFromSession(e.target));
     for (const tab of gBrowser.tabs) restoreFromSession(tab);
 
-    const urlbar = document.getElementById("urlbar");
-    if (urlbar) {
-      new window.MutationObserver(() => {
-        if (engineOf(gBrowser.selectedTab) === CHROMIUM) showActive();
-      }).observe(urlbar, { attributes: true, attributeFilter: ["open"] });
+    const syncOverlay = () => {
+      if (engineOf(gBrowser.selectedTab) !== CHROMIUM) return;
+      if (overlayOpen() !== wasOverlayOpen) showActive();
+    };
+    const overlayObserver = new window.MutationObserver(syncOverlay);
+    overlayObserver.observe(document.documentElement, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: [
+        "open", "hidden", "zen-welcome-stage", "has-toolbar-hovered", "zen-glance-selected",
+        "zen-compact-mode", "zen-has-hover",
+      ],
+    });
+    for (const type of ["popupshown", "popuphidden"]) {
+      window.addEventListener(type, event => {
+        if (!event.target.matches?.("panel, menupopup")) return;
+        if (type === "popupshown") chromePopups.add(event.target);
+        else chromePopups.delete(event.target);
+        syncOverlay();
+      }, true);
     }
+    window.addEventListener("toggle", syncOverlay, true);
 
     window.addEventListener("keydown", onKeyDown, true);
     window.addEventListener("sizemodechange", () => pushBounds(true));
@@ -982,6 +1014,7 @@
 
     window.addEventListener("unload", () => {
       unloading = true;
+      overlayObserver.disconnect();
       Services.prefs.removeObserver(SHORTCUT_PREF, prefObserver);
       Services.prefs.removeObserver("layout.css.prefers-color-scheme.content-override", prefObserver);
       for (const mq of schemeQueries) mq.removeEventListener("change", syncTheme);

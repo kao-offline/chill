@@ -338,11 +338,14 @@ fn uninstall(ui: &Ui) -> Result<(), String> {
     Ok(())
 }
 
-fn launch_zen() {
-    if let Some(z) = find_zen() {
-        // Through explorer so Zen runs as the normal user, not elevated like setup.
-        let _ = Command::new("explorer.exe").arg(z.dir.join("zen.exe")).spawn();
-    }
+fn launch_zen() -> Result<(), String> {
+    let zen = find_zen().ok_or("Setup couldn't find Zen to open it.")?;
+    // Let Zen handle first-run onboarding in the user's normal profile.
+    Command::new("explorer.exe")
+        .arg(zen.dir.join("zen.exe"))
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Couldn't open Zen: {e}"))
 }
 
 // ---- elevation --------------------------------------------------------------
@@ -457,6 +460,12 @@ fn main() -> wry::Result<()> {
                     window.set_focus();
                 } else {
                     let _ = webview.evaluate_script(&format!("window.__chill({v})"));
+                    if v["ev"] == "finished" && v["mode"] == "install" {
+                        match launch_zen() {
+                            Ok(()) => *control_flow = ControlFlow::Exit,
+                            Err(message) => ui.emit(json!({"ev":"launchError","message":message})),
+                        }
+                    }
                 }
             }
             Event::UserEvent(UserEvent::Ipc(body)) => {
@@ -468,8 +477,10 @@ fn main() -> wry::Result<()> {
                     "minimize" => window.set_minimized(true),
                     "close" => *control_flow = ControlFlow::Exit,
                     "launch" => {
-                        launch_zen();
-                        *control_flow = ControlFlow::Exit;
+                        match launch_zen() {
+                            Ok(()) => *control_flow = ControlFlow::Exit,
+                            Err(message) => ui.emit(json!({"ev":"launchError","message":message})),
+                        }
                     }
                     "detect" => {
                         let ui = ui.clone();
